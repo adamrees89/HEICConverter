@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 from PIL import Image
 import sys
+import heicconvert
 from heicconvert import SingleConvertHeictoJpeg, BatchConvert
 
 class TestHEICConverter(unittest.TestCase):
@@ -105,6 +106,19 @@ class TestHEICConverter(unittest.TestCase):
         self.assertIsNone(result)
         mock_write.assert_called_once()
 
+    def test_single_file_batch_registers_heif_before_conversion(self):
+        source = os.path.join(self.test_dir, 'sample.heic')
+        events = []
+
+        with patch('heicconvert.register_heif_opener', side_effect=lambda: events.append('register')), \
+             patch('heicconvert.SingleConvertHeictoJpeg', side_effect=lambda path: events.append(path)), \
+             patch('heicconvert.concurrent.futures.ProcessPoolExecutor') as mock_executor, \
+             patch('heicconvert.tqdm', side_effect=lambda iterable, total=None: iterable):
+            BatchConvert([source], 1)
+
+        self.assertEqual(events, ['register', source])
+        mock_executor.assert_not_called()
+
     def test_batch_convert_uses_executor_and_progress_bar(self):
         """Test batch conversion delegates work through the process pool and progress bar."""
         files = [os.path.join(self.test_dir, 'a.heic'), os.path.join(self.test_dir, 'b.heic')]
@@ -130,6 +144,7 @@ class TestHEICConverter(unittest.TestCase):
             BatchConvert(files, len(files))
 
         mock_executor.assert_called_once()
+        self.assertIs(mock_executor.call_args.kwargs['initializer'], heicconvert.init_worker)
         self.assertEqual(len(dummy_executor.map_calls), 1)
         self.assertEqual(dummy_executor.map_calls[0][1], files)
         mock_tqdm.assert_called_once()

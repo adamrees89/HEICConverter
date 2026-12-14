@@ -14,6 +14,7 @@ def init_worker():
 
 def BatchConvert(fileList, NumberOfFiles):
     if NumberOfFiles == 1:
+        init_worker()
         list(tqdm(map(SingleConvertHeictoJpeg, fileList), total=NumberOfFiles))
         return
 
