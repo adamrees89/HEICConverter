@@ -6,8 +6,6 @@ import concurrent.futures
 import re
 from PIL import Image
 from pillow_heif import register_heif_opener
-from tkinter import Tk
-from tkinter.filedialog import askdirectory
 #from progress.bar import Bar
 from tqdm import tqdm
 
@@ -15,9 +13,13 @@ def init_worker():
     register_heif_opener()
 
 def BatchConvert(fileList, NumberOfFiles):
-    # with concurrent.futures.ThreadPoolExecutor() as executor:
+    if NumberOfFiles == 1:
+        list(tqdm(map(SingleConvertHeictoJpeg, fileList), total=NumberOfFiles))
+        return
+
+    max_workers = min(NumberOfFiles, max(1, min(8, os.cpu_count() or 4)))
     with concurrent.futures.ProcessPoolExecutor(initializer=init_worker,
-                                                max_workers=os.cpu_count() or 4) as executor:
+                                                max_workers=max_workers) as executor:
         list(tqdm(executor.map(SingleConvertHeictoJpeg, fileList, chunksize=5), total=NumberOfFiles))
 
 def SingleConvertHeictoJpeg(Heicfile):
@@ -48,6 +50,8 @@ if __name__ == "__main__":
     HeicList = []
 
     if ClickedOnFolder == "":
+        from tkinter import Tk
+        from tkinter.filedialog import askdirectory
         Tk().withdraw()
         HeicDirectory = askdirectory()
     else:
