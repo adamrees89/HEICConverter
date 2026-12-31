@@ -55,6 +55,8 @@ if __name__ == "__main__":
         from tkinter.filedialog import askdirectory
         Tk().withdraw()
         HeicDirectory = askdirectory()
+        if not HeicDirectory:
+            sys.exit(0)
     else:
         HeicDirectory = ClickedOnFolder
 
